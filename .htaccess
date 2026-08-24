@@ -2,6 +2,13 @@
 Options -Indexes
 RewriteEngine On
 
+# Apache membuang header "Authorization" sebelum PHP membacanya, padahal
+# token sesi admin dikirim lewat header itu. Baris pertama menanganinya di
+# mod_php (XAMPP), baris kedua di CGI/FastCGI (umum di cPanel).
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # Halaman admin tersembunyi: /admin -> admin.html
 RewriteRule ^admin/?$ admin.html [L]
 

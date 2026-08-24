@@ -11,15 +11,17 @@ Sistem ini terdiri dari:
 ## 1. Menjalankan lokal di XAMPP
 
 1. **Nyalakan** Apache dan MySQL di XAMPP Control Panel.
-2. **Taruh folder proyek** ini di `C:\xampp\htdocs\` (misal jadi `C:\xampp\htdocs\wrapsville`), **atau** biarkan di lokasi sekarang dan buat symlink:
-   ```
-   mklink /D C:\xampp\htdocs\wrapsville c:\wrapsville-1
-   ```
-   (jalankan Command Prompt sebagai Administrator)
+2. **Taruh folder proyek** ini di dalam `C:\xampp\htdocs\`. Saat ini sudah berada di
+   `C:\xampp\htdocs\wrapsville-1`, jadi langkah ini tidak perlu dilakukan lagi.
+
+   > **Nama folder = alamat URL.** Karena foldernya bernama `wrapsville-1`, alamatnya
+   > `http://localhost/wrapsville-1/...`. Kalau folder ini di-rename, alamatnya ikut berubah.
 3. **Import database**: buka `http://localhost/phpmyadmin` → tab **Import** → pilih `database/wrapsville.sql` → **Go**. Database `wrapsville` beserta seluruh tabel + data awal stok/inventaris langsung terbentuk.
-4. **Buka website**:
-   - Halaman order: `http://localhost/wrapsville/order.html`
-   - Halaman admin: `http://localhost/wrapsville/admin` (atau `admin.html`)
+4. **Buka website** (harus lewat Apache — membuka file langsung atau lewat Live Server
+   VS Code tidak akan jalan, karena PHP tidak dieksekusi di sana):
+   - Beranda: `http://localhost/wrapsville-1/`
+   - Halaman order: `http://localhost/wrapsville-1/order.html`
+   - Halaman admin: `http://localhost/wrapsville-1/admin` (atau `admin.html`)
 5. **Login admin awal**: username `admin`, password `wrapsville123` → **langsung ganti** (lihat bawah).
 
 > Konfigurasi database default (root tanpa password) sudah cocok dengan XAMPP standar.
