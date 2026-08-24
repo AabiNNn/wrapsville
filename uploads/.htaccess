@@ -1,0 +1,6 @@
+# Folder upload: hanya file gambar yang boleh diakses,
+# file PHP apa pun di sini tidak boleh dieksekusi/diakses.
+Options -Indexes
+<FilesMatch "\.(?i:php|phar|phtml|php[0-9])$">
+  Require all denied
+</FilesMatch>

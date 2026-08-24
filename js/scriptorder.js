@@ -1,5 +1,3 @@
-var TOKEN = typeof __APPS_TOKEN__ !== "undefined" ? __APPS_TOKEN__ : "";
-
 // ===== Konfirmasi WhatsApp ke Admin =====
 var ADMIN_WA_NUMBER = "6285726611421";
 var BULAN_ID = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
@@ -197,12 +195,6 @@ document.addEventListener("DOMContentLoaded", () => {
         let totalItems = 0;
         let menuPrice  = 0;
 
-        // Reset semua hidden field menu ke 0
-        ["hotClassicOri","hotClassicLvl1","hotClassicLvl2","hotClassicLvl3",
-         "hotSlawOri","hotSlawLvl1","hotSlawLvl2","hotSlawLvl3",
-         "hotNFriesOri","hotNFriesLvl1","hotNFriesLvl2","hotNFriesLvl3"
-        ].forEach(f => { const el = document.getElementById(f+"Input"); if (el) el.value = "0"; });
-
         for (const cartKey in cart) {
             const qty = cart[cartKey];
             if (!qty || qty <= 0) continue;
@@ -215,11 +207,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 const price = parseInt(menuItemEl.dataset.price || "0", 10);
                 menuPrice += price * qty;
             }
-
-            // Update hidden field
-            const fieldName  = convertCartKeyToFieldName(cartKey);
-            const hiddenField = document.getElementById(fieldName + "Input");
-            if (hiddenField) hiddenField.value = qty;
         }
 
         totalItemsCount = totalItems;
@@ -228,21 +215,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
         totalPesananEl.textContent = `${totalItems} pcs`;
         totalHargaEl.textContent   = formatCurrency(totalPrice);
-        document.getElementById("totalPesananInput").value = totalItems;
-        document.getElementById("totalHargaInput").value   = formatCurrency(totalPrice);
-
-        const sauceEl = document.getElementById("additionalSauceQtyInput");
-        if (sauceEl) sauceEl.value = sauceQty;
     }
 
-    function convertCartKeyToFieldName(cartKey) {
-        const parts       = cartKey.split("-");
-        const level       = parts[parts.length - 1];
-        const levelSuffix = level === "ori" ? "Ori" : "Lvl" + level;
-        if (parts[0] === "hot" && parts[1] === "classic") return `hotClassic${levelSuffix}`;
-        if (parts[0] === "hot" && parts[1] === "slaw")    return `hotSlaw${levelSuffix}`;
-        if (parts[0] === "hot" && parts[1] === "n" && parts[2] === "fries") return `hotNFries${levelSuffix}`;
-        return cartKey;
+    // cart key "hot-classic-1" -> { menu: "hot-classic", level: "1" }
+    function itemsFromCart() {
+        const items = [];
+        for (const cartKey in cart) {
+            const qty = cart[cartKey];
+            if (!qty || qty <= 0) continue;
+            items.push({
+                menu:  cartKey.substring(0, cartKey.lastIndexOf("-")),
+                level: cartKey.substring(cartKey.lastIndexOf("-") + 1),
+                qty:   qty
+            });
+        }
+        return items;
     }
 
     function formatCurrency(n) {
@@ -255,16 +242,6 @@ document.addEventListener("DOMContentLoaded", () => {
     function getSelectedDelivery() {
         const checked = document.querySelector('input[name="opsiPengiriman"]:checked');
         return checked ? checked.value : null;
-    }
-
-    function prepareHiddenFields() {
-        const alamatEl = document.getElementById("alamat");
-        document.getElementById("timestampInput").value    = new Date().toLocaleString("id-ID");
-        document.getElementById("namaInput").value         = document.getElementById("nama").value;
-        document.getElementById("whatsappInput").value     = document.getElementById("whatsapp").value;
-        document.getElementById("alamatInput").value       = alamatEl.disabled ? "-" : alamatEl.value;
-        document.getElementById("catatanInput").value      = document.getElementById("catatan").value;
-        document.getElementById("opsiPengirimanInput").value = getSelectedDelivery() || "";
     }
 
     function saveOrderToSession() {
@@ -289,22 +266,6 @@ document.addEventListener("DOMContentLoaded", () => {
         submitButton.textContent = isLoading ? "Mengirim..." : "Kirim Pesanan";
         submitButton.style.opacity = isLoading ? "0.7" : "1";
         submitButton.style.cursor  = isLoading ? "not-allowed" : "pointer";
-    }
-
-    function fileToBase64(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload  = () => resolve(reader.result.split(",")[1]);
-            reader.onerror = () => reject(new Error("Gagal membaca file"));
-            reader.readAsDataURL(file);
-        });
-    }
-
-    function getMimeType(file) {
-        if (file.type) return file.type;
-        const ext   = file.name.split(".").pop().toLowerCase();
-        const mimes = { jpg:"image/jpeg", jpeg:"image/jpeg", png:"image/png", webp:"image/webp", heic:"image/heic", gif:"image/gif" };
-        return mimes[ext] || "image/jpeg";
     }
 
     // -------------------------------------------------------
@@ -416,28 +377,26 @@ document.addEventListener("DOMContentLoaded", () => {
     // Submit beneran (dipanggil setelah user confirm di modal)
     // -------------------------------------------------------
     async function submitOrder() {
-        prepareHiddenFields();
         setButtonLoading(true);
         statusMessageEl.style.display = "none";
 
         try {
-            const file      = buktiTransferInput.files[0];
-            const base64Data = await fileToBase64(file);
-            const mimeType  = getMimeType(file);
+            const alamatEl = document.getElementById("alamat");
+            const fd = new FormData();
+            fd.append("nama",           document.getElementById("nama").value.trim());
+            fd.append("whatsapp",       document.getElementById("whatsapp").value.trim());
+            fd.append("alamat",         alamatEl.disabled ? "-" : alamatEl.value.trim());
+            fd.append("catatan",        document.getElementById("catatan").value.trim());
+            fd.append("opsiPengiriman", getSelectedDelivery() || "");
+            fd.append("sauceQty",       sauceQty);
+            fd.append("items",          JSON.stringify(itemsFromCart()));
 
-            const params = new URLSearchParams();
-            form.querySelectorAll('input[type="hidden"]').forEach(f => {
-                if (f.name) params.append(f.name, f.value);
-            });
-            params.append("buktiTransfer", base64Data);
-            params.append("buktiMimeType", mimeType);
-            params.append("buktiNamaFile", file.name);
-            params.append("token", TOKEN);
+            const file = buktiTransferInput.files[0];
+            fd.append("bukti", file, file.name);
 
-            const response = await fetch(form.action, {
+            const response = await fetch((window.WS_API_BASE || "") + "api/order.php", {
                 method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: params.toString()
+                body: fd
             });
 
             const data = await response.json();

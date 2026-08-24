@@ -208,8 +208,7 @@
   <!-- Status stok: hanya pemberitahuan, tidak menghalangi pemesanan -->
   <div id="stockNotice" class="ws-notice" role="status"></div>
 
-  <form id="orderForm"
-    action="https://script.google.com/macros/s/AKfycbz7PkmpAEFu0O2DSkDUpQ5UqH5Ax2Vc9J_DjUWtIGrgOlLIOPsBSfDt1AOe2EqD3EMt/exec">
+  <form id="orderForm">
 
     <h2>Info Pemesanan</h2>
     <div class="form-group">
@@ -399,33 +398,6 @@
 
     <div id="statusMessage"></div>
 
-    <!-- Hidden fields -->
-    <input type="hidden" name="timestamp"      id="timestampInput">
-    <input type="hidden" name="nama"           id="namaInput">
-    <input type="hidden" name="whatsapp"       id="whatsappInput">
-    <input type="hidden" name="alamat"         id="alamatInput">
-    <input type="hidden" name="catatan"        id="catatanInput">
-    <input type="hidden" name="opsiPengiriman" id="opsiPengirimanInput">
-
-    <input type="hidden" name="hotClassicOri"  id="hotClassicOriInput"  value="0">
-    <input type="hidden" name="hotClassicLvl1" id="hotClassicLvl1Input" value="0">
-    <input type="hidden" name="hotClassicLvl2" id="hotClassicLvl2Input" value="0">
-    <input type="hidden" name="hotClassicLvl3" id="hotClassicLvl3Input" value="0">
-
-    <input type="hidden" name="hotSlawOri"     id="hotSlawOriInput"     value="0">
-    <input type="hidden" name="hotSlawLvl1"    id="hotSlawLvl1Input"    value="0">
-    <input type="hidden" name="hotSlawLvl2"    id="hotSlawLvl2Input"    value="0">
-    <input type="hidden" name="hotSlawLvl3"    id="hotSlawLvl3Input"    value="0">
-
-    <input type="hidden" name="hotNFriesOri"   id="hotNFriesOriInput"   value="0">
-    <input type="hidden" name="hotNFriesLvl1"  id="hotNFriesLvl1Input"  value="0">
-    <input type="hidden" name="hotNFriesLvl2"  id="hotNFriesLvl2Input"  value="0">
-    <input type="hidden" name="hotNFriesLvl3"  id="hotNFriesLvl3Input"  value="0">
-    <input type="hidden" name="additionalSauceQty" id="additionalSauceQtyInput" value="0">
-
-    <input type="hidden" name="totalPesanan"   id="totalPesananInput"   value="0">
-    <input type="hidden" name="totalHarga"     id="totalHargaInput"     value="Rp 0">
-
     <button type="submit" id="submitButton">Kirim Pesanan</button>
 
   </form>
@@ -444,19 +416,17 @@
   </div>
  </div>
 
+ <script src="js/config.js"></script>
  <script src="js/scriptorder.js"></script>
 
   <script>
     (function () {
-      var APPS_SCRIPT_URL = document.getElementById("orderForm").action;
+      var API_BASE = window.WS_API_BASE || "";
 
-      // Apps Script sering butuh 3-8 detik (lebih lama lagi kalau cold start),
-      // jadi timeout 8 detik dulu terlalu pendek dan sering bikin false "tutup".
       var STOCK_TIMEOUT_MS   = 15000;
       var STOCK_MAX_ATTEMPTS = 3;
-      var STOCK_POLL_MS      = 60000;
+      var STOCK_POLL_MS      = 30000;
 
-      var cbSeq = 0;
       var pollTimer = null;
 
       function hideOverlay() {
@@ -488,75 +458,43 @@
       // isInitial: true = cek saat halaman dibuka (overlay tampil),
       //            false = cek berkala di latar belakang.
       function checkStock(isInitial) {
-        var token = (typeof TOKEN !== "undefined") ? TOKEN : "";
         var attemptNo = 0;
 
         function attempt() {
           attemptNo++;
 
-          var callbackName = "wsStockCallback_" + Date.now() + "_" + (++cbSeq);
-          var settled = false;
-          var timeoutId = null;
-          var script = document.createElement("script");
+          var controller = new AbortController();
+          var timeoutId = setTimeout(function () { controller.abort(); }, STOCK_TIMEOUT_MS);
 
-          function cleanup() {
-            if (timeoutId) clearTimeout(timeoutId);
-            try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
-            if (script && script.parentNode) script.parentNode.removeChild(script);
-          }
+          fetch(API_BASE + "api/status.php?_=" + Date.now(), { signal: controller.signal })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+              clearTimeout(timeoutId);
+              if (isInitial) hideOverlay();
 
-          function fail() {
-            if (settled) return;
-            settled = true;
-            cleanup();
-
-            if (attemptNo < STOCK_MAX_ATTEMPTS) { attempt(); return; }
-
-            // Semua percobaan gagal. Ini TIDAK berarti stok habis - bisa jadi
-            // koneksi lambat, Apps Script lemot, atau token salah.
-            // Biarkan user tetap memesan; stok tetap divalidasi server saat submit.
-            if (isInitial) {
-              hideOverlay();
-              showNotice("Status stok belum bisa kami pastikan (koneksi atau server sedang lambat). Kamu tetap bisa lanjut memesan - ketersediaan akan dicek ulang saat pesanan dikirim.");
-            }
-          }
-
-          window[callbackName] = function (data) {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            if (isInitial) hideOverlay();
-
-            if (data && data.status === "closed") {
-              // Hanya status "closed" yang eksplisit yang boleh menutup halaman.
-              if (isInitial || !formHasUserData()) {
-                goClosed();
-              } else {
-                // User sudah mengisi form - jangan buang isiannya.
-                if (pollTimer) clearInterval(pollTimer);
-                showNotice("PO baru saja ditutup oleh admin. Silakan konfirmasi ke admin lewat WhatsApp sebelum mengirim pesanan.");
+              if (data && data.status === "closed") {
+                // Hanya status "closed" yang eksplisit yang boleh menutup halaman.
+                if (isInitial || !formHasUserData()) {
+                  goClosed();
+                } else {
+                  // User sudah mengisi form - jangan buang isiannya.
+                  if (pollTimer) clearInterval(pollTimer);
+                  showNotice("PO baru saja ditutup. Silakan konfirmasi ke admin lewat WhatsApp sebelum mengirim pesanan.");
+                }
               }
-            } else if (data && data.status === "error") {
-              // Error server (mis. token salah / kuota Apps Script) BUKAN berarti tutup.
+            })
+            .catch(function () {
+              clearTimeout(timeoutId);
+              if (attemptNo < STOCK_MAX_ATTEMPTS) { attempt(); return; }
+
+              // Semua percobaan gagal. Ini TIDAK berarti stok habis - bisa jadi
+              // koneksi lambat atau server sedang bermasalah.
+              // Biarkan user tetap memesan; kuota tetap divalidasi server saat submit.
               if (isInitial) {
-                showNotice("Status stok tidak bisa dipastikan: " + (data.message || "error") + ". Kamu tetap bisa lanjut memesan.");
+                hideOverlay();
+                showNotice("Status stok belum bisa kami pastikan (koneksi atau server sedang lambat). Kamu tetap bisa lanjut memesan - ketersediaan akan dicek ulang saat pesanan dikirim.");
               }
-            }
-          };
-
-          timeoutId = setTimeout(fail, STOCK_TIMEOUT_MS);
-
-          // Kalau server balas JSON mentah (bukan JSONP), script tetap "load"
-          // tapi callback tidak pernah jalan - deteksi di sini biar tidak
-          // perlu menunggu timeout penuh.
-          script.onload = function () {
-            setTimeout(function () { if (!settled) fail(); }, 0);
-          };
-          script.onerror = fail;
-
-          script.src = APPS_SCRIPT_URL + "?token=" + encodeURIComponent(token) +
-                       "&callback=" + callbackName + "&_=" + Date.now();
-          document.body.appendChild(script);
+            });
         }
 
         attempt();

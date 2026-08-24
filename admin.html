@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wrapsville HQ</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="images/logowrapsville.png">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+  <!-- ===================== LOGIN ===================== -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <img src="images/logowrapsville.png" alt="Wrapsville" class="login-logo">
+      <span class="logo-wordmark">Wraps<span>ville</span></span>
+      <p class="login-sub">Wrapsville HQ — khusus minwraps 🌯</p>
+      <form id="loginForm" autocomplete="off">
+        <label for="loginUser">Username</label>
+        <input type="text" id="loginUser" autocomplete="username" required>
+        <label for="loginPass">Password</label>
+        <input type="password" id="loginPass" autocomplete="current-password" required>
+        <div id="loginError" class="login-error" hidden></div>
+        <button type="submit" id="loginBtn" class="btn-primary btn-block">Masuk</button>
+      </form>
+      <p class="login-foot">Next stop → Wrapsville.</p>
+    </div>
+  </div>
+
+  <!-- ===================== APP ===================== -->
+  <div id="appShell" hidden>
+
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <img src="images/logowrapsville.png" alt="" class="sidebar-logo">
+        <div>
+          <span class="logo-wordmark">Wraps<span>ville</span></span>
+          <span class="sidebar-hq">HQ</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-view="dashboard">
+          <span class="nav-ico">▦</span> Dashboard
+        </button>
+        <button class="nav-btn" data-view="pelanggan">
+          <span class="nav-ico">☰</span> Data Pelanggan
+        </button>
+        <button class="nav-btn" data-view="stock">
+          <span class="nav-ico">▤</span> Data Stock
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="user-chip">
+          <span class="user-avatar">🌯</span>
+          <span id="userName" class="user-name">admin</span>
+        </div>
+        <button id="logoutBtn" class="btn-logout">Keluar</button>
+      </div>
+    </aside>
+
+    <main class="content">
+
+      <!-- ============ DASHBOARD ============ -->
+      <section id="view-dashboard" class="view">
+        <div class="page-head">
+          <div>
+            <span class="section-badge">DASHBOARD</span>
+            <h1>Halo, Minwraps!</h1>
+            <p id="dashDate" class="page-sub"></p>
+          </div>
+          <button id="dashRefresh" class="btn-ghost-sm" title="Muat ulang data">↻ Refresh</button>
+        </div>
+
+        <div class="card po-card">
+          <div class="po-left">
+            <span class="card-label">STATUS PO HARI INI</span>
+            <div class="po-status-row">
+              <span id="poPill" class="po-pill">…</span>
+              <button id="poToggleBtn" class="btn-primary" disabled>…</button>
+            </div>
+            <p id="poHint" class="po-hint"></p>
+          </div>
+          <div class="po-right">
+            <span class="card-label">BATAS PO HARI INI (PCS)</span>
+            <div class="po-batas-row">
+              <input id="batasInput" type="number" min="0" max="9999" inputmode="numeric">
+              <button id="batasSave" class="btn-secondary">Simpan</button>
+            </div>
+            <div class="po-progress"><div id="poProgressBar"></div></div>
+            <p id="poProgressText" class="po-hint"></p>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="card stat-card">
+            <span class="card-label">PENJUALAN HARI INI</span>
+            <strong id="statPcs">–</strong>
+            <span id="statOrders" class="stat-sub"></span>
+          </div>
+          <div class="card stat-card">
+            <span class="card-label">UANG MASUK HARI INI</span>
+            <strong id="statRevToday">–</strong>
+            <span class="stat-sub">dari order yang masuk hari ini</span>
+          </div>
+          <div class="card stat-card stat-accent">
+            <span class="card-label">TOTAL UANG MASUK — SEMUA PO</span>
+            <strong id="statRevAll">–</strong>
+            <span id="statOrdersAll" class="stat-sub"></span>
+          </div>
+        </div>
+
+        <div class="dash-cols">
+          <div class="card">
+            <div class="card-head">
+              <h2>Stok Menipis</h2>
+              <button class="card-link" data-goto="stock">Kelola →</button>
+            </div>
+            <div id="stockAlertList" class="alert-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Top Pelanggan <span id="topYear" class="muted"></span></h2>
+            </div>
+            <div id="topCustomerList" class="top-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Order Hari Ini</h2>
+            <button class="card-link" data-goto="pelanggan">Semua data →</button>
+          </div>
+          <div class="table-wrap">
+            <table class="adm-table">
+              <thead>
+                <tr><th>Waktu</th><th>Nama</th><th>Pesanan</th><th>Pengiriman</th><th class="t-right">Total</th></tr>
+              </thead>
+              <tbody id="todayOrdersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ DATA PELANGGAN ============ -->
+      <section id="view-pelanggan" class="view" hidden>
+        <div class="page-head">
+          <div>
+            <span class="section-badge">DATA PELANGGAN</span>
+            <h1>Data Pelanggan</h1>
+            <p class="page-sub">Semua pesanan yang masuk di hari PO — urut Ojek Online → COD → Self Pick Up.</p>
+          </div>
+        </div>
+
+        <div class="card filter-card">
+          <div class="filter-row">
+            <select id="filterMode" title="Mode filter">
+              <option value="date">Per Tanggal</option>
+              <option value="month">Per Bulan</option>
+              <option value="year">Per Tahun</option>
+              <option value="all">Semua Data</option>
+            </select>
+            <input type="date" id="filterDate">
+            <input type="month" id="filterMonth" hidden>
+            <input type="number" id="filterYear" placeholder="2026" min="2020" max="2100" hidden>
+            <button id="filterApply" class="btn-primary">Terapkan</button>
+            <div class="spacer"></div>
+            <button id="exportExcel" class="btn-secondary">⬇ Download Excel</button>
+          </div>
+          <p id="filterSummary" class="filter-summary"></p>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th>Waktu Order</th><th>Nama</th><th>No. WhatsApp</th><th>Pesanan</th>
+                  <th class="t-center">Sauce</th><th class="t-center">Pcs</th>
+                  <th class="t-right">Total Harga</th><th>Pengiriman</th>
+                  <th>Alamat</th><th>Catatan</th><th>Bukti</th>
+                </tr>
+              </thead>
+              <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ DATA STOCK ============ -->
+      <section id="view-stock" class="view" hidden>
+        <div class="page-head">
+          <div>
+            <span class="section-badge">DATA STOCK</span>
+            <h1>Data Stock</h1>
+            <p class="page-sub">Update stok sebelum buka batch, Wrapsgang bakal nunggu 🌶️</p>
+          </div>
+        </div>
+
+        <div class="tab-row">
+          <button class="tab-btn active" data-tab="bahan">Bahan</button>
+          <button class="tab-btn" data-tab="inventaris">Inventaris</button>
+          <div class="spacer"></div>
+          <button id="addItemBtn" class="btn-primary">+ Tambah Bahan</button>
+        </div>
+
+        <div id="tab-bahan"></div>
+
+        <div id="tab-inventaris" hidden>
+          <div class="card">
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead>
+                  <tr>
+                    <th>Alat</th><th>Kategori</th><th class="t-center">Qty</th>
+                    <th class="t-right">Harga Unit</th><th>Tanggal Beli</th>
+                    <th>Kondisi</th><th>Catatan</th><th></th>
+                  </tr>
+                </thead>
+                <tbody id="invBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================== MODAL ===================== -->
+  <div id="modalOverlay" class="adm-modal-overlay" hidden>
+    <div class="adm-modal">
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+      <div class="adm-modal-actions">
+        <button id="modalCancel" class="btn-secondary">Batal</button>
+        <button id="modalOk" class="btn-primary">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

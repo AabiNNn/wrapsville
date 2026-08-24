@@ -1,23 +1,30 @@
-// build.js - siapkan folder dist untuk Vercel + inject token Apps Script
+// build.js - siapkan folder dist untuk Vercel (hanya frontend statis)
 // Jalankan: node build.js
-// Butuh: APPS_TOKEN di Vercel > Settings > Environment Variables
+//
+// Env opsional di Vercel > Settings > Environment Variables:
+//   WS_API_BASE = URL hosting PHP tempat API berjalan,
+//                 contoh "https://api.wrapsville.com/" (akhiri dengan "/").
+//                 Di-inject ke js/config.js saat build. Kosong = same origin.
 
 const fs   = require("fs");
 const path = require("path");
 
-const token = process.env.APPS_TOKEN || "";
-const root  = __dirname;
-const dist  = path.join(root, "dist");
+const apiBase = process.env.WS_API_BASE || "";
+const root    = __dirname;
+const dist    = path.join(root, "dist");
 
 // Yang TIDAK ikut disalin ke dist:
 // - artefak build/config : dist, node_modules, build.js, vercel.json
 // - metadata repo        : .git (~19 MB, bikin deploy membengkak), .github, .vercel
-// - kode sisi server     : code.gs, rekap.gs (jangan diekspos ke publik)
-// - file kerja           : note.txt, screenshot
+// - backend PHP + MySQL  : api, database, uploads, .htaccess
+//   (Vercel hanya statis; kredensial & data TIDAK boleh ikut ter-deploy)
+// - kode sisi server lama: code.gs, rekap.gs
+// - file kerja           : note.txt, screenshot, SETUP.md
 const SKIP_EXACT = new Set([
   "dist", "node_modules", "build.js", "vercel.json",
   ".git", ".github", ".vercel", ".gitignore", ".vscode", ".DS_Store",
-  "note.txt"
+  "api", "database", "uploads", ".htaccess",
+  "note.txt", "SETUP.md"
 ]);
 
 function shouldSkip(name) {
@@ -42,21 +49,15 @@ function copyDir(src, dest) {
 fs.rmSync(dist, { recursive: true, force: true });
 copyDir(root, dist);
 
-// Inject token sebagai variabel global di baris pertama scriptorder.js.
-// order.html membacanya lewat `typeof TOKEN` dan scriptorder.js dimuat lebih dulu,
-// jadi tidak perlu injeksi terpisah ke HTML.
-// JSON.stringify dipakai supaya token dengan tanda kutip tidak merusak file JS.
-const jsPath = path.join(dist, "js", "scriptorder.js");
-const js     = fs.readFileSync(jsPath, "utf8");
-fs.writeFileSync(jsPath, `var __APPS_TOKEN__ = ${JSON.stringify(token)};\n` + js);
-
-if (!token) {
-  console.warn("");
-  console.warn("!!  APPS_TOKEN KOSONG.");
-  console.warn("!!  Apps Script akan menolak semua request dengan status \"error\": Unauthorized,");
-  console.warn("!!  sehingga halaman order tidak bisa mengecek stok.");
-  console.warn("!!  Set APPS_TOKEN di Vercel > Settings > Environment Variables, lalu redeploy.");
-  console.warn("");
+// Inject alamat API ke js/config.js.
+// JSON.stringify dipakai supaya URL dengan karakter aneh tidak merusak file JS.
+if (apiBase) {
+  const configPath = path.join(dist, "js", "config.js");
+  const config = fs.readFileSync(configPath, "utf8");
+  fs.writeFileSync(
+    configPath,
+    config.replace('window.WS_API_BASE = "";', `window.WS_API_BASE = ${JSON.stringify(apiBase)};`)
+  );
 }
 
-console.log("Build selesai. Token:", token ? "OK (terisi)" : "KOSONG - lihat peringatan di atas");
+console.log("Build selesai. WS_API_BASE:", apiBase ? apiBase : "(kosong - same origin)");

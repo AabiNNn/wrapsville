@@ -1,3 +1,14 @@
+# Konfigurasi lokal (kredensial DB) — jangan pernah di-commit
+api/config.php
+
+# Konfigurasi lokal Claude Code
+.claude/
+
+# File upload bukti transfer (data customer, bukan kode)
+uploads/bukti/*
+!uploads/bukti/.gitkeep
+
+# Hasil build Vercel
 dist/
 node_modules/
 .vercel

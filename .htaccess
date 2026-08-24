@@ -1,0 +1,9 @@
+# Wrapsville — berlaku di Apache (XAMPP & cPanel)
+Options -Indexes
+RewriteEngine On
+
+# Halaman admin tersembunyi: /admin -> admin.html
+RewriteRule ^admin/?$ admin.html [L]
+
+# Blok akses langsung ke file skema/importer database
+RewriteRule ^database/ - [F]
